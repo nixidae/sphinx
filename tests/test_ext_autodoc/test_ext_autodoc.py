@@ -2200,6 +2200,37 @@ def test_autodoc_GenericAlias() -> None:
     ]
 
 
+@pytest.mark.skipif(
+    sys.version_info[:2] < (3, 14),
+    reason='annotationlib is new in Python 3.14.',
+)
+def test_autodoc_pep695_type_alias_type_checking_import(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A reload with ``typing.TYPE_CHECKING = True`` would define the name.
+    monkeypatch.delenv('SPHINX_AUTODOC_RELOAD_MODULES', raising=False)
+    monkeypatch.delitem(sys.modules, 'target.pep695_type_checking', raising=False)
+    options = {'members': None}
+    actual = do_autodoc(
+        'module',
+        'target.pep695_type_checking',
+        config=_AutodocConfig(),
+        options=options,
+    )
+    assert actual == [
+        '',
+        '.. py:module:: target.pep695_type_checking',
+        '',
+        '',
+        '.. py:type:: Handler',
+        '   :module: target.pep695_type_checking',
+        '   :canonical: Callable[[int], str]',
+        '',
+        '   This is PEP695 type alias of a name imported only for type checking.',
+        '',
+    ]
+
+
 def test_autodoc_pep695_type_alias() -> None:
     config = _AutodocConfig(
         autodoc_type_aliases={

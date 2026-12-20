@@ -16,6 +16,9 @@ Features added
 Bugs fixed
 ----------
 
+* autodoc: Fix a crash on a PEP 695 ``type`` alias whose value names
+  something imported only under ``if TYPE_CHECKING:``.
+  On Python 3.14+, the value is shown as written.
 * #14797: Add missing hyphen to CVE and CWE role formats.
   Patch by Hugo van Kemenade
 * #14822: LaTeX: duplicate destination warnings for wrapped long

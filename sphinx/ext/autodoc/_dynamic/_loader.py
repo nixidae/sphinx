@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from inspect import Parameter
 from pathlib import Path
 from types import SimpleNamespace
@@ -38,6 +39,9 @@ from sphinx.locale import __
 from sphinx.util import inspect
 from sphinx.util.inspect import safe_getattr
 from sphinx.util.typing import get_type_hints, restify, stringify_annotation
+
+if sys.version_info[:2] >= (3, 14):
+    import annotationlib  # type: ignore[import-not-found]
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, MutableSet, Sequence
@@ -467,7 +471,7 @@ def _make_props_from_imported_object(
 
         short_literals = config.python_display_short_literal_types
         ann = stringify_annotation(
-            obj.__value__, render_mode, short_literals=short_literals
+            _type_alias_value(obj), render_mode, short_literals=short_literals
         )
         return _TypeStatementProperties(
             obj_type=objtype,
@@ -489,6 +493,25 @@ def _make_props_from_imported_object(
         _obj=obj,
         _obj___module__=get_attr(obj, '__module__', None),
     )
+
+
+def _type_alias_value(obj: Any) -> Any:
+    """Return the value of a type alias.
+
+    The value of a ``type`` statement is evaluated lazily, so it may name
+    something that is only imported under ``if TYPE_CHECKING:``.
+    Reading ``__value__`` then raises :exc:`NameError`; on Python 3.14+
+    the value is returned as its source text instead.
+    """
+    try:
+        return obj.__value__
+    except NameError:
+        evaluate_value = getattr(obj, 'evaluate_value', None)
+        if sys.version_info[:2] < (3, 14) or evaluate_value is None:
+            raise
+        return annotationlib.call_evaluate_function(
+            evaluate_value, annotationlib.Format.STRING
+        )
 
 
 def _is_slots_attribute(*, parent: Any, obj_path: Sequence[str]) -> bool:
